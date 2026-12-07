@@ -1,0 +1,39 @@
+[[runners]]
+    name = "jacamar-runner"
+    url = "https://gitlab.com"
+    id = 1
+    token = "change-me"
+    token_obtained_at = 2026-02-18T00:00:00Z
+    token_expires_at = 2027-02-18T00:00:00Z
+    executor = "plugin"
+    shell = "bash"
+    [runners.plugin]
+        # Path to this plugin binary (launched by the Runner over go-plugin).
+        plugin_path = "bin/jacamar-plugin"
+        # The Runner's plugin block only carries plugin_path + a free-form
+        # plugin_config []string ("arguments for the plugin to configure
+        # itself"), so the jacamar settings are passed as key=value entries.
+        plugin_config = [
+            "jacamar_auth_path=/opt/jacamar/bin/jacamar-auth",
+            "jacamar_config=/etc/gitlab-runner/jacamar.toml",
+            "scheduler=slurm",
+            # Root per-job build dirs where the downscoped user can access them
+            # (a shared FS). Omit to use the OS temp dir.
+            "builds_dir=/shared/ci/builds",
+            # Independent budgets (seconds): queue wait vs. execution.
+            "scheduling_timeout=3600",
+            "execution_timeout=3600",
+            "cleanup_timeout=600",
+        ]
+
+# NOTE: the referenced Jacamar [batch] config MUST permit scheduler actions —
+# i.e. not set disable_scheduler_actions, and allow allocate/reattach/cancel —
+# or jacamar silently reverts to the default (sbatch --wait), collapsing the two
+# timeouts back into one.
+#
+# The runner must generate bash scripts (shell = "bash", the Unix default):
+# jacamar rejects batch-stage scripts that are not bash.
+#
+# Without authorization/downscoping (single-user deployments), point the plugin
+# at the plain `jacamar` binary instead of jacamar-auth:
+#   "jacamar_path=/opt/jacamar/bin/jacamar", "no_auth=true",

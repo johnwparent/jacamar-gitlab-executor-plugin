@@ -1,0 +1,29 @@
+# Jacamar configuration for the timeout-split demo (jacamar-ci v0.27.1 keys).
+#
+# The plugin drives `jacamar --no-auth`: the same executor and scheduler-action
+# code as jacamar-auth, without authorization or downscoping. Jobs run as the
+# container's unprivileged `harness` user, so no GitLab instance is needed to
+# issue or verify job tokens. Downscoping is deliberately out of scope here.
+
+[general]
+  executor = "slurm"
+  # Per-user job directories (builds, scripts, cache) are created under here.
+  data_dir = "/home/harness/jacamar"
+
+[batch]
+  # REQUIRED by the plugin. If scheduler actions are disabled, or these three
+  # are not permitted, jacamar's IdentifyAction silently falls back to the
+  # default `sbatch --wait` — which collapses queue wait and execution into one
+  # call and defeats the independent timeouts.
+  disable_scheduler_actions = false
+  allowed_actions = ["allocate", "reattach", "cancel"]
+
+  # How often jacamar polls the scheduler (default 30s). Shortened so the demo
+  # runs briskly; it changes pacing, not behavior.
+  command_delay = "5s"
+
+  # Job state is tracked with sacct (the default, and production) path. Do NOT
+  # use `slurm_squeue = true` with v0.27.1: its job-id query
+  # (`squeue --Format=%.18i`) is rejected by squeue, and jacamar parses the
+  # error text "…specification: %.18i" into job id 18 — so reattach targets a
+  # nonexistent job.

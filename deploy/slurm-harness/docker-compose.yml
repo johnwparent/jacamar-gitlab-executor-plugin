@@ -1,0 +1,39 @@
+# The jacamar plugin demo. One image, two ways to run it:
+#
+#   docker compose -f deploy/slurm-harness/docker-compose.yml up --build
+#     The self-contained timeout demo (service `demo`): no GitLab needed.
+#
+#   docker compose -f deploy/slurm-harness/docker-compose.yml --profile gitlab up --build runner
+#     The MR 6705 GitLab Runner with this plugin, picking up jobs from a real
+#     GitLab instance (service `runner`). Needs GITLAB_URL and RUNNER_TOKEN, e.g.
+#     in deploy/slurm-harness/.env. See GITLAB.md.
+x-image: &image
+  build:
+    context: ../..
+    dockerfile: deploy/slurm-harness/Dockerfile
+  image: jacamar-plugin-demo
+
+services:
+  demo:
+    <<: *image
+    hostname: slurm-demo
+    environment:
+      # SHORT is the budget each scenario expects to fire; LONG the one it
+      # expects not to. BLOCK_SECONDS is how long the queue blocker holds the
+      # node in the scheduling-timeout scenario.
+      HARNESS_SHORT_TIMEOUT: "8"
+      HARNESS_LONG_TIMEOUT: "300"
+      HARNESS_BLOCK_SECONDS: "120"
+
+  runner:
+    <<: *image
+    profiles: ["gitlab"]
+    hostname: slurm-demo
+    environment:
+      DEMO_MODE: gitlab
+      # Checked at startup by gitlab-mode.sh (left optional here so the
+      # default `up` works without them).
+      GITLAB_URL: ${GITLAB_URL:-}
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      SCHEDULING_TIMEOUT: ${SCHEDULING_TIMEOUT:-3600}
+      EXECUTION_TIMEOUT: ${EXECUTION_TIMEOUT:-3600}

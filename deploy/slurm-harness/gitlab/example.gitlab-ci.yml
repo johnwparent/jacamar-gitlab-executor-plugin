@@ -1,0 +1,28 @@
+# Example pipeline for the jacamar plugin demo runner (see ../GITLAB.md).
+# Copy into a project's .gitlab-ci.yml.
+
+default:
+  # Matches the tag given to the runner when it was created in GitLab.
+  tags: [jacamar-plugin]
+  # jacamar's config stage requires a signed job token and verifies it against
+  # this instance's keys (even with --no-auth). Set aud to your GitLab URL.
+  id_tokens:
+    CI_JOB_JWT:
+      aud: https://gitlab.com
+
+variables:
+  GIT_DEPTH: "1"
+
+# Runs inside the Slurm allocation the plugin acquired in its scheduling phase.
+hello-slurm:
+  script:
+    - echo "hello from $(hostname) in Slurm job ${SLURM_JOB_ID:-<none>}"
+    - squeue --me
+
+# Run with the runner's execution_timeout lowered (e.g. EXECUTION_TIMEOUT=60) to
+# see the execution budget stop a running job.
+long-running:
+  when: manual
+  script:
+    - echo "running for 10 minutes"
+    - sleep 600

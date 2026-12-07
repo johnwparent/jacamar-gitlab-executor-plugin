@@ -1,0 +1,50 @@
+# Single-node Slurm for the jacamar-plugin timeout-split demo.
+#
+# @HOST@ is replaced at boot with the container's short hostname (entrypoint.sh):
+# slurmctld only starts when SlurmctldHost matches the host it runs on.
+#
+# One compute node with a SINGLE CPU, deliberately: the demo occupies that CPU
+# with a placeholder "blocker" job, so the plugin's allocation genuinely PENDs in
+# the queue — the controllable queue wait that shows the scheduling timeout is
+# enforced independently of execution.
+ClusterName=demo
+SlurmctldHost=@HOST@
+
+AuthType=auth/munge
+CryptoType=crypto/munge
+
+SlurmUser=slurm
+SlurmdUser=root
+
+StateSaveLocation=/var/spool/slurm/ctld
+SlurmdSpoolDir=/var/spool/slurm/d
+SlurmctldPidFile=/run/slurm/slurmctld.pid
+SlurmdPidFile=/run/slurm/slurmd.pid
+
+SlurmctldPort=6817
+SlurmdPort=6818
+
+# No cgroups: keeps the single container simple and unprivileged-friendly.
+ProctrackType=proctrack/linuxproc
+TaskPlugin=task/none
+MpiDefault=none
+ReturnToService=2
+
+# CPU-granular scheduling, so one running job exhausts the node.
+SelectType=select/cons_tres
+SelectTypeParameters=CR_Core
+SchedulerType=sched/backfill
+
+# Accounting via slurmdbd, so jacamar can track jobs with sacct (its production
+# path). Per-step resource gathering is not needed for that.
+AccountingStorageType=accounting_storage/slurmdbd
+AccountingStorageHost=localhost
+JobAcctGatherType=jobacct_gather/none
+
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurm/slurmd.log
+SlurmctldDebug=info
+SlurmdDebug=info
+
+NodeName=@HOST@ CPUs=1 State=UNKNOWN
+PartitionName=debug Nodes=@HOST@ Default=YES MaxTime=INFINITE State=UP

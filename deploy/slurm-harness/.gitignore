@@ -1,0 +1,2 @@
+# Holds the runner token for the GitLab mode.
+.env
